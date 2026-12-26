@@ -34,52 +34,44 @@
       />
     </template>
 
-    <template v-for="(userDevices, user) in filteredLocationHistory">
-      <template v-for="(deviceLocations, device) in userDevices">
-        <template
-          v-for="(l, n) in deviceLocationsWithNameAndFace(
-            user,
-            device,
-            deviceLocations
-          )"
-        >
-          <LCircleMarker
-            v-if="map.layers.poi && l.poi"
-            :key="`${l.topic}-poi-${n}`"
-            :lat-lng="[l.lat, l.lon]"
-            v-bind="poiMarker"
-          >
-            <LTooltip :options="{ permanent: true }">
-              {{ l.poi }}
-            </LTooltip>
-          </LCircleMarker>
-          <LCircleMarker
-            v-if="map.layers.points"
-            :key="`${l.topic}-location-${n}`"
-            :lat-lng="[l.lat, l.lon]"
-            v-bind="circleMarker"
-          >
-            <LDeviceLocationPopup
-              :user="user"
-              :device="device"
-              :name="l.name"
-              :face="l.face"
-              :timestamp="l.tst"
-              :iso-local="l.isolocal"
-              :time-zone="l.tzname"
-              :lat="l.lat"
-              :lon="l.lon"
-              :alt="l.alt"
-              :battery="l.batt"
-              :speed="l.vel"
-              :regions="l.inregions"
-              :wifi="{ ssid: l.SSID, bssid: l.BSSID }"
-              :address="l.addr"
-            ></LDeviceLocationPopup>
-          </LCircleMarker>
-        </template>
-      </template>
+    <template v-if="map.layers.poi">
+      <LCircleMarker
+        v-for="(l, n) in pointsOfInterest"
+        :key="`${l.topic}-poi-${n}`"
+        :lat-lng="[l.lat, l.lon]"
+        v-bind="poiMarker"
+      >
+        <LTooltip :options="{ permanent: true }">
+          {{ l.poi }}
+        </LTooltip>
+      </LCircleMarker>
     </template>
+
+    <LLocationPoints
+      v-if="map.layers.points"
+      :location-history="filteredLocationHistory"
+      :circle-marker="circleMarker"
+    >
+      <template #default="{ user, device, location: l }">
+        <LDeviceLocationPopup
+          :user="user"
+          :device="device"
+          :name="getLastLocation(user, device).name"
+          :face="getLastLocation(user, device).face"
+          :timestamp="l.tst"
+          :iso-local="l.isolocal"
+          :time-zone="l.tzname"
+          :lat="l.lat"
+          :lon="l.lon"
+          :alt="l.alt"
+          :battery="l.batt"
+          :speed="l.vel"
+          :regions="l.inregions"
+          :wifi="{ ssid: l.SSID, bssid: l.BSSID }"
+          :address="l.addr"
+        />
+      </template>
+    </LLocationPoints>
 
     <template v-if="map.layers.last">
       <LCircle
@@ -149,6 +141,7 @@ import * as types from "@/store/mutation-types";
 import LCustomMarker from "@/components/LCustomMarker";
 import LHeatmap from "@/components/LHeatmap.vue";
 import LDeviceLocationPopup from "@/components/LDeviceLocationPopup.vue";
+import LLocationPoints from "@/components/LLocationPoints.vue";
 
 export default {
   components: {
@@ -162,6 +155,7 @@ export default {
     LPolyline,
     LDeviceLocationPopup,
     LHeatmap,
+    LLocationPoints,
     LTooltip,
   },
   data() {
@@ -201,6 +195,14 @@ export default {
       "filteredLocationHistoryLatLngGroups",
     ]),
     ...mapState(["lastLocations", "map"]),
+    /**
+     * @returns {OTLocation[]} Locations which are a point of interest
+     */
+    pointsOfInterest() {
+      return Object.values(this.filteredLocationHistory)
+        .flatMap((userDevices) => Object.values(userDevices))
+        .flatMap((locations) => locations.filter((l) => l.poi));
+    },
   },
   watch: {
     lastLocations() {
@@ -244,27 +246,19 @@ export default {
       }
     },
     /**
-     * Find a the last location object for a user/device combination from the
-     * local cache and backfill name and face attributes to each item from the
-     * passed array of location objects.
+     * Get the last location of a device, which unlike the locations from the
+     * history contains the name and face.
      *
      * @param {User} user Username
      * @param {Device} device Device name
-     * @param {OTLocation[]} deviceLocations Device name
-     * @returns {OTLocation[]} Updated locations
+     * @returns {OTLocation|{}} Last location, empty object if there is none
      */
-    deviceLocationsWithNameAndFace(user, device, deviceLocations) {
-      const lastLocation = this.lastLocations.find(
-        (l) => l.username === user && l.device === device
+    getLastLocation(user, device) {
+      return (
+        this.lastLocations.find(
+          (l) => l.username === user && l.device === device
+        ) || {}
       );
-      if (!lastLocation) {
-        return deviceLocations;
-      }
-      return deviceLocations.map((l) => ({
-        ...l,
-        name: lastLocation.name,
-        face: lastLocation.face,
-      }));
     },
   },
 };

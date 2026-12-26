@@ -224,8 +224,13 @@ for all possible values.
 ### `map.circleMarker`
 
 Location point marker configuation. `color` defaults to `primaryColor` if `null`. See
-[Vue2Leaflet `l-circle-marker` documentation](https://vue2-leaflet.netlify.app/components/LCircleMarker.html)
-for all possible values.
+[Leaflet `CircleMarker` documentation](https://leafletjs.com/reference.html#circlemarker)
+for all possible values. Points are drawn on a single canvas, therefore:
+
+- `className`, `pane` and `bubblingMouseEvents` have no effect.
+- CSS variables and `currentColor` can't be used as colors.
+- Of multiple points in the same place only the newest is drawn, so transparent points
+  don't add up.
 
 - Type: [`Object`]
 - Default:
