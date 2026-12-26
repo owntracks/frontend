@@ -134,6 +134,36 @@ and `OT_PROXY_PORT` environment variables.
 
 Finally update `api.baseUrl` in your config to `"http://0.0.0.0:8888/https://owntracks.example.com"`.
 
+### Performance test data
+
+[`generateTestData.js`](scripts/generateTestData.js) creates a recorder store with two
+friends, `alice/pixel` and `bob/iphone`, and two years of history (about 1.6 million
+locations, 400 MB, roughly 1,000 locations per user and day):
+
+```console
+$ node scripts/generateTestData.js
+```
+
+Options: `--years`, `--interval` (seconds between points while moving), `--end`
+(last day, defaults to today), `--seed` and `--out`.
+
+Copy it to a Docker volume and start a recorder without MQTT. In Git Bash on Windows, run
+`export MSYS_NO_PATHCONV=1` first.
+
+```console
+$ docker run --rm --entrypoint sh -v ./perf-store:/src:ro -v owntracks-perf-store:/store owntracks/recorder -c 'cp -r /src/. /store/ && ot-recorder --initialize && ocat --load=friends < /store/friends.txt'
+$ docker run -d --name owntracks-perf -p 127.0.0.1:8083:8083 -v owntracks-perf-store:/store -e OTR_PORT=0 -e OTR_HTTPHOST=0.0.0.0 owntracks/recorder
+```
+
+Then set `api.baseUrl` in your config to `"http://localhost:8083"`.
+
+To remove the recorder and its data, also before copying newly generated data:
+
+```console
+$ docker rm -f owntracks-perf
+$ docker volume rm owntracks-perf-store
+```
+
 ### I18n
 
 This project uses [Vue I18n](https://kazupon.github.io/vue-i18n/). To see missing and

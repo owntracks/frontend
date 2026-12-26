@@ -84,3 +84,6 @@ typings/
 .next
 
 static/config/custom.js
+
+# Output of scripts/generateTestData.js
+/perf-store
