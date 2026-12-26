@@ -17,6 +17,11 @@ export default {
     state.lastLocations = lastLocations;
   },
   [types.SET_LOCATION_HISTORY](state, locationHistory) {
+    // Locations never change once loaded. Freezing the arrays keeps Vue from
+    // making each and every location reactive, which is slow for large ones.
+    Object.values(locationHistory).forEach((devices) =>
+      Object.values(devices).forEach(Object.freeze)
+    );
     state.locationHistory = locationHistory;
   },
   [types.SET_SELECTED_USER](state, selectedUser) {

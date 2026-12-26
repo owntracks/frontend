@@ -25,6 +25,8 @@ const filteredLocationHistory = (state) => {
           return;
         locationHistory[user][device].push(location);
       });
+      // See SET_LOCATION_HISTORY mutation
+      Object.freeze(locationHistory[user][device]);
     });
   });
   return locationHistory;
@@ -35,11 +37,12 @@ const filteredLocationHistory = (state) => {
  * array of all coordinates.
  *
  * @param {State} state
+ * @param {Object} getters
  * @returns {L.LatLng[]} All coordinates
  */
-const filteredLocationHistoryLatLngs = (state) => {
+const filteredLocationHistoryLatLngs = (state, getters) => {
   const latLngs = [];
-  const locationHistory = filteredLocationHistory(state);
+  const locationHistory = getters.filteredLocationHistory;
   Object.keys(locationHistory).forEach((user) => {
     Object.keys(locationHistory[user]).forEach((device) => {
       locationHistory[user][device].forEach((location) => {
@@ -47,7 +50,7 @@ const filteredLocationHistoryLatLngs = (state) => {
       });
     });
   });
-  return latLngs;
+  return Object.freeze(latLngs);
 };
 
 /**
@@ -56,11 +59,12 @@ const filteredLocationHistoryLatLngs = (state) => {
  * coordinates does not exceed `config.map.maxPointDistance`.
  *
  * @param {State} state
+ * @param {Object} getters
  * @returns {L.LatLng[][]} Groups of coherent coordinates
  */
-const filteredLocationHistoryLatLngGroups = (state) => {
+const filteredLocationHistoryLatLngGroups = (state, getters) => {
   const groups = [];
-  const locationHistory = filteredLocationHistory(state);
+  const locationHistory = getters.filteredLocationHistory;
   Object.keys(locationHistory).forEach((user) => {
     Object.keys(locationHistory[user]).forEach((device) => {
       let latLngs = [];
@@ -79,14 +83,14 @@ const filteredLocationHistoryLatLngGroups = (state) => {
             config.map.maxPointDistance
           ) {
             // Distance is too far, start new group of coordinate
-            groups.push(latLngs);
+            groups.push(Object.freeze(latLngs));
             latLngs = [];
           }
         }
         // Add coordinate to current active group
         latLngs.push(latLng);
       });
-      groups.push(latLngs);
+      groups.push(Object.freeze(latLngs));
     });
   });
   return groups;
